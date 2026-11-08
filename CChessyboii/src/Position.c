@@ -105,20 +105,22 @@ void parse_fen(Position* pos, const char* fen) {
     }
 }
 
-void print_position(Position* pos) {
+void print_position(const Position* pos) {
     for (int rank = 7; rank >= 0; rank--) {
         printf("%d  ", rank + 1);
         for (int file = 0; file < 8; file++) {
             int empty = 1;
+            int square = 8 * rank + file;
             for (int type = pawn; type <= king; type++) {
-                int square = 8 * rank + file;
                 if (get_bit(pieces(pos, white, type), square)) {
                     printf("%c ", piece_to_char[type] - 32);
                     empty = 0;
+                    break;
                 }
                 else if (get_bit(pieces(pos, black, type), square)) {
                     printf("%c ", piece_to_char[type]);
                     empty = 0;
+                    break;
                 }
             }
             if (empty)
@@ -130,14 +132,14 @@ void print_position(Position* pos) {
     printf("\nColor     : %c", piece_to_char[pos->color_to_move]);
     printf("\nEn Passant: ");
     if (pos->en_passant_sq == no_sq)
-        printf("/");
+        printf("-");
     else
         printf("%c%c", pos->en_passant_sq % 8 + 'a', pos->en_passant_sq / 8 + '1');
     printf("\nCastling  : %c %c %c %c", (pos->castle_right & white_short) ? 'K' : '-', 
                                         (pos->castle_right & white_long) ? 'Q' : '-', 
                                         (pos->castle_right & black_short) ? 'k' : '-', 
                                         (pos->castle_right & black_long) ? 'q' : '-');
-    printf("\nHalfmove  : %d", pos->half_move_clock);
+    printf("\nHalfmove  : %d\n\n", pos->half_move_clock);
 }
 
 U64 occupancy(Position* pos)                   { return pos->piece_bb[white] | pos->piece_bb[black]; };

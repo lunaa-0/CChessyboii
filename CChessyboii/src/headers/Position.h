@@ -48,11 +48,11 @@ typedef struct {
 } Position;
 
 void parse_fen(Position* pos, const char* fen);
-void print_position(Position* pos);
+void print_position(const Position* pos);
 
-U64 occupancy(Position* pos);             // all pieces
-U64 occupancy_color(Position* pos, int color);  // all pieces of a color
-U64 pieces(Position* pos, int color, int type); // pieces of a color/type
-U64 pieces_type(Position* pos, int type);       // all pieces of a type
+U64 occupancy(Position* pos);             // gets the occupancy of all pieces
+U64 occupancy_color(Position* pos, int color);  // gets the occupancy of all pieces of a color
+U64 pieces(Position* pos, int color, int type); // gets all pieces of a color and type
+U64 pieces_type(Position* pos, int type);       // gets all pieces of a type no matter the color
 
 #endif
