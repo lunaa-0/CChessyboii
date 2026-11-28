@@ -28,13 +28,13 @@ const int LSB_64_TABLE[64] = {
  * @return index (0..63) of least significant one bit
  */
 int bit_scan_forward(U64 bb) {
-	U64 folded;
+    uint32_t folded;
 	if (bb == 0) {
 		return -1;
 	}
 	bb ^= bb - 1;
-	folded = (int)bb ^ (bb >> 32);
-	return LSB_64_TABLE[folded * 0x78291ACF >> 26];
+	folded = (uint32_t)bb ^ (uint32_t)(bb >> 32);
+	return LSB_64_TABLE[(uint32_t)(folded * 0x78291ACFu) >> 26];
 }
 
 void print_bitboard(U64 bb) {
