@@ -142,7 +142,19 @@ void print_position(const Position* pos) {
     printf("\nHalfmove  : %d\n\n", pos->half_move_clock);
 }
 
-U64 occupancy(Position* pos)                   { return pos->piece_bb[white] | pos->piece_bb[black]; };
-U64 occupancy_color(Position* pos, int color)  { return pos->piece_bb[color]; };
-U64 pieces(Position* pos, int color, int type) { return pos->piece_bb[color] & pos->piece_bb[type]; };
-U64 pieces_type(Position* pos, int type)       { return pos->piece_bb[type]; };
+int get_piece_on_square(const Position* pos, int square) {
+    for (int type = pawn; type <= king; type++) {
+        if (get_bit(pieces_type(pos, type), square))
+            return type;
+    }
+
+    return -1;
+}
+
+int get_color_on_square(const Position* pos, int square) {
+    if (get_bit(occupancy_color(pos, white), square))
+        return white;
+    else if (get_bit(occupancy_color(pos, black), square))
+        return black;
+    return -1;
+}

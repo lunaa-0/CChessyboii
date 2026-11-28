@@ -50,9 +50,12 @@ typedef struct {
 void parse_fen(Position* pos, const char* fen);
 void print_position(const Position* pos);
 
-U64 occupancy(Position* pos);             // gets the occupancy of all pieces
-U64 occupancy_color(Position* pos, int color);  // gets the occupancy of all pieces of a color
-U64 pieces(Position* pos, int color, int type); // gets all pieces of a color and type
-U64 pieces_type(Position* pos, int type);       // gets all pieces of a type no matter the color
+static inline U64 occupancy(Position* pos)                   { return pos->piece_bb[white] | pos->piece_bb[black]; }; // gets the occupancy of all pieces
+static inline U64 occupancy_color(Position* pos, int color)  { return pos->piece_bb[color]; };                        // gets the occupancy of all pieces of a color
+static inline U64 pieces(Position* pos, int color, int type) { return pos->piece_bb[color] & pos->piece_bb[type]; };  // gets all pieces of a color and type
+static inline U64 pieces_type(Position* pos, int type)       { return pos->piece_bb[type]; }                          // gets all pieces of a type no matter the color
+
+int get_piece_on_square(const Position* pos, int square); // returns the piece on a given square and -1 if no piece is on that square
+int get_color_on_square(const Position* pos, int square); // returns the color on a given square and -1 if no color is on that square
 
 #endif
