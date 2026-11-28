@@ -1,9 +1,23 @@
 #include "headers/Moves.h"
 
 enum update_castle {
-	castle_black =  3, castle_black_q =  7, castle_black_k = 11,
-	castle_white = 12, castle_white_q = 13, castle_white_k = 14
+	castle_black = 3, castle_black_q = 7, castle_black_k = 11,
+	castle_white = 12, castle_white_q = 13, castle_white_k = 14,
+	castle_keep = 15
 };
+
+// castling rights that survive when a piece leaves or arrives on this square
+static int castle_mask(int square) {
+	switch (square) {
+	case a1: return castle_white_q;
+	case e1: return castle_white;
+	case h1: return castle_white_k;
+	case a8: return castle_black_q;
+	case e8: return castle_black;
+	case h8: return castle_black_k;
+	default: return castle_keep;
+	}
+}
 
 void make_move(Position* pos, Move move) {
 	int from = move_get_from(move);
@@ -26,12 +40,6 @@ void make_move(Position* pos, Move move) {
 			if (get_bit(pos->piece_bb[p], to)) {
 				pop_bit(&pos->piece_bb[p], to);
 				pop_bit(&pos->piece_bb[!color], to);
-
-				if (p == rook && (to == a1 || a8))
-					pos->castle_right &= color ? castle_black_q : castle_white_q;
-				if (p == rook && (to == h1 || h8))
-					pos->castle_right &= color ? castle_black_k : castle_white_k;
-
 				break;
 			}
 		}
@@ -50,7 +58,8 @@ void make_move(Position* pos, Move move) {
 		set_bit(&pos->piece_bb[promoted], to);
 	set_bit(&pos->piece_bb[color], to);
 
-	// set the en passant square to be either no square or the square directly behind the double pushed pawn only if en passant would be possible the next move
+	// set the en passant square to the square behind the double pushed pawn if an enemy pawn stands next to it
+	// (the move generator checks whether the capture is actually legal)
 	pos->en_passant_sq = no_sq;
 	if (double_push) {
 		if (((to == a4 || to == a5) ? 0 : get_bit(pieces(pos, !color, pawn), to - 1)) ||  // to == a4 || to == a5 and to == h4 || to == h5 serve to prevent wrap arounds
@@ -75,16 +84,11 @@ void make_move(Position* pos, Move move) {
 		}
 	}
 
-	// update castling rights
-	if (piece == king)
-		pos->castle_right &= color ? castle_black : castle_white;
-	else if (piece == rook && (from == a1 || from == a8))
-		pos->castle_right &= color ? castle_black_q : castle_white_q;
-	else if (piece == rook && (from == h1 || from == h8))
-		pos->castle_right &= color ? castle_black_k : castle_white_k;
+	// update castling rights: covers king moves, rook moves and rook captures
+	pos->castle_right &= castle_mask(from) & castle_mask(to);
 
 	pos->half_move_clock++;
-	if (capture || piece == pawn)
+	if (capture || en_passant || piece == pawn)
 		pos->half_move_clock = 0;
 	pos->color_to_move = !color;
 }
