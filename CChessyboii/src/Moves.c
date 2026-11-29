@@ -36,13 +36,9 @@ void make_move(Position* pos, Move move) {
 
 	// remove the captured piece from its square
 	if (capture) {
-		for (int p = pawn; p < king; p++) {
-			if (get_bit(pos->piece_bb[p], to)) {
-				pop_bit(&pos->piece_bb[p], to);
-				pop_bit(&pos->piece_bb[!color], to);
-				break;
-			}
-		}
+		int captured_piece = get_piece_on_square(&pos, to);
+		pop_bit(&pos->piece_bb[captured_piece], to);
+		pop_bit(&pos->piece_bb[!color], to);
 	}
 
 	// on en passants remove the pawn behind instead
