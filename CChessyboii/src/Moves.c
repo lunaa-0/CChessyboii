@@ -19,6 +19,7 @@ static int castle_mask(int square) {
 	}
 }
 
+// first make the nnue move before this one!
 void make_move(Position* pos, Move move) {
 	int from = move_get_from(move);
 	int to = move_get_to(move);
@@ -36,9 +37,11 @@ void make_move(Position* pos, Move move) {
 
 	// remove the captured piece from its square
 	if (capture) {
-		int captured_piece = get_piece_on_square(&pos, to);
-		pop_bit(&pos->piece_bb[captured_piece], to);
-		pop_bit(&pos->piece_bb[!color], to);
+		int captured_piece = get_piece_on_square(pos, to);
+		if (captured_piece != -1) {
+			pop_bit(&pos->piece_bb[captured_piece], to);
+			pop_bit(&pos->piece_bb[!color], to);
+		}
 	}
 
 	// on en passants remove the pawn behind instead
