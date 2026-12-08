@@ -69,6 +69,7 @@ inline unsigned int move_get_castle(Move move) {
     return (move >> 22) & 1;
 }
 
+// first make the nnue move before this one!
 void make_move(Position* pos, Move move);
 
 void unmake_move(Position* pos, Move move);
