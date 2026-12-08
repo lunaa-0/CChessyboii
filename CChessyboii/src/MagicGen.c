@@ -205,7 +205,7 @@ static inline Move* add_pawn_move(Move* out, int from, int to, int us, int captu
     return out;
 }
 
-int magic_generate_moves(const Position* pos, Move* list) {
+int magic_generate_moves(const Position* pos, Move* list, U64* checkers) {
     const U64* bb = pos->piece_bb;
     const int us = pos->color_to_move;
     const int them = !us;
@@ -217,7 +217,7 @@ int magic_generate_moves(const Position* pos, Move* list) {
     const int king_sq = lsb(king_bb);
     Move* out = list;
 
-    const U64 checkers = attackers_to(pos, king_sq, occ, them);
+    *checkers = attackers_to(pos, king_sq, occ, them);
 
     // king moves, our king must not block enemy sliders
     for (U64 targets = king_table[king_sq] & ~own; targets; targets &= targets - 1) {
@@ -227,13 +227,13 @@ int magic_generate_moves(const Position* pos, Move* list) {
     }
 
     // in double check only the king can move
-    if (checkers & (checkers - 1))
+    if (*checkers & (*checkers - 1))
         return (int)(out - list);
 
     // in check the other pieces have to capture or block the checker
     U64 target_mask = ~own;
-    if (checkers)
-        target_mask &= checkers | between[king_sq][lsb(checkers)];
+    if (*checkers)
+        target_mask &= *checkers | between[king_sq][lsb(*checkers)];
 
     // pinned: the only piece between our king and an enemy slider
     U64 pinned = 0;
@@ -339,7 +339,7 @@ int magic_generate_moves(const Position* pos, Move* list) {
 
     // castling
     const int base = us == white ? 0 : 56; // shifts rank 1 squares to rank 8
-    if (!checkers && king_sq == e1 + base) {
+    if (!*checkers && king_sq == e1 + base) {
         const U64 rooks = own & bb[rook];
 
         if ((pos->castle_right & (us == white ? white_short : black_short))
