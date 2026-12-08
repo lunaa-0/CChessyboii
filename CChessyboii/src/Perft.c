@@ -1,12 +1,13 @@
 #include "headers/Perft.h"
 #include <stdio.h>
 
-unsigned long long perft(Generator generate, const Position* pos, int depth) {
+unsigned long long perft(const Position* pos, int depth) {
     if (depth == 0)
         return 1;
 
     Move list[MAX_MOVES];
-    int count = generate(pos, list);
+    U64 checkers;
+    int count = magic_generate_moves(pos, list, &checkers);
     if (depth == 1)
         return (unsigned long long)count; // bulk counting
 
@@ -14,23 +15,24 @@ unsigned long long perft(Generator generate, const Position* pos, int depth) {
     for (int i = 0; i < count; i++) {
         Position next = *pos; // copy-make
         make_move(&next, list[i]);
-        nodes += perft(generate, &next, depth - 1);
+        nodes += perft(&next, depth - 1);
     }
     return nodes;
 }
 
-unsigned long long perft_divide(Generator generate, const Position* pos, int depth) {
+unsigned long long perft_divide(const Position* pos, int depth) {
     if (depth < 1)
         return 1;
 
     Move list[MAX_MOVES];
-    int count = generate(pos, list);
+    U64 checkers;
+    int count = magic_generate_moves(pos, list, &checkers);
     unsigned long long total = 0;
 
     for (int i = 0; i < count; i++) {
         Position next = *pos;
         make_move(&next, list[i]);
-        unsigned long long nodes = perft(generate, &next, depth - 1);
+        unsigned long long nodes = perft(&next, depth - 1);
 
         int from = move_get_from(list[i]);
         int to = move_get_to(list[i]);

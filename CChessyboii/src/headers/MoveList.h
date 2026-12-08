@@ -2,8 +2,6 @@
 #define MOVELIST
 #include "MagicGen.h"
 
-#define MAX_MOVES 256
-
 // The generated moves of one node: a fixed array, one list per ply on the stack.
 // scores[i] belongs to moves[i] and is only valid after score_moves.
 typedef struct {
