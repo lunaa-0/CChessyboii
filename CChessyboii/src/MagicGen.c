@@ -185,6 +185,28 @@ static inline U64 attackers_to(const Position* pos, int sq, U64 occ, int them) {
           | (pawn_table[!them][sq] & bb[pawn])) & bb[them];
 }
 
+static inline int is_square_attacked(const Position* pos, int sq, U64 occ, int them) {
+    const U64* bb = pos->piece_bb;
+    const U64 enemy = bb[them];
+
+    if (pawn_table[!them][sq] & bb[pawn] & enemy)
+        return 1;
+
+    if (knight_table[sq] & bb[knight] & enemy)
+        return 1;
+
+    if (king_table[sq] & bb[king] & enemy)
+        return 1;
+
+    if (rook_attacks(sq, occ) & (bb[rook] | bb[queen]) & enemy)
+        return 1;
+
+    if (bishop_attacks(sq, occ) & (bb[bishop] | bb[queen]) & enemy)
+        return 1;
+
+    return 0;
+}
+
 // moves of one knight, bishop, rook, queen or king to a set of targets
 static inline Move* add_moves(Move* out, int from, U64 targets, int us, int piece, U64 enemy) {
     for (; targets; targets &= targets - 1) {
@@ -222,7 +244,7 @@ int magic_generate_moves(const Position* pos, Move* list, U64* checkers) {
     // king moves, our king must not block enemy sliders
     for (U64 targets = king_table[king_sq] & ~own; targets; targets &= targets - 1) {
         int to = lsb(targets);
-        if (!attackers_to(pos, to, occ ^ king_bb, them))
+        if (!is_square_attacked(pos, to, occ ^ king_bb, them))
             *out++ = encode_move(king_sq, to, us, king, 0, get_bit(enemy, to), 0, 0, 0);
     }
 
@@ -345,15 +367,15 @@ int magic_generate_moves(const Position* pos, Move* list, U64* checkers) {
         if ((pos->castle_right & (us == white ? white_short : black_short))
             && get_bit(rooks, h1 + base)
             && !(occ & ((SQUARE_BB(f1) | SQUARE_BB(g1)) << base))
-            && !attackers_to(pos, f1 + base, occ, them)
-            && !attackers_to(pos, g1 + base, occ, them))
+            && !is_square_attacked(pos, f1 + base, occ, them)
+            && !is_square_attacked(pos, g1 + base, occ, them))
             *out++ = encode_move(king_sq, g1 + base, us, king, 0, 0, 0, 0, 1);
 
         if ((pos->castle_right & (us == white ? white_long : black_long))
             && get_bit(rooks, a1 + base)
             && !(occ & ((SQUARE_BB(b1) | SQUARE_BB(c1) | SQUARE_BB(d1)) << base))
-            && !attackers_to(pos, d1 + base, occ, them)
-            && !attackers_to(pos, c1 + base, occ, them))
+            && !is_square_attacked(pos, d1 + base, occ, them)
+            && !is_square_attacked(pos, c1 + base, occ, them))
             *out++ = encode_move(king_sq, c1 + base, us, king, 0, 0, 0, 0, 1);
     }
 
