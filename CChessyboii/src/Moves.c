@@ -46,8 +46,8 @@ void make_move(Position* pos, Move move) {
 
 	// on en passants remove the pawn behind instead
 	if (en_passant) {
-		pop_bit(&pos->piece_bb[pawn], color ? (to + 8) : (to - 8));
-		pop_bit(&pos->piece_bb[!color], color ? (to + 8) : (to - 8));
+		pop_bit(&pos->piece_bb[pawn], pos->en_passant_sq);
+		pop_bit(&pos->piece_bb[!color], pos->en_passant_sq);
 	}
 
 	// set the new position of the piece/promoted piece
