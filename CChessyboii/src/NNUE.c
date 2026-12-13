@@ -4,6 +4,10 @@ static inline int nnue_feature(int color, int piece, int square) {
 	return color * 384 + (piece - pawn) * 64 + square;
 }
 
+static inline int oriented(int feature, int perspective) {
+	return perspective == white ? feature : (feature < 384 ? feature + 384 : feature - 384) ^ 56;
+}
+
 static inline float clipped_relu(float value) {
 	if (value < 0)
 		return 0;
@@ -17,7 +21,7 @@ static inline float clipped_relu(float value) {
 void initialize_accumulator(Position* pos, NNUE_ACC* acc, const NNUE_MODEL* net) {
 	for (int p = 0; p < PERSPECTIVES; p++) {
 		for (int i = 0; i < ACC_SIZE; i++)
-			acc->accumulator[p][i] = net->feature_bias[p][i];
+			acc->accumulator[p][i] = net->feature_bias[i];
 	}
 
 	for (int square = a1; square <= h8; square++) {
@@ -31,7 +35,7 @@ void initialize_accumulator(Position* pos, NNUE_ACC* acc, const NNUE_MODEL* net)
 		int feature_index = nnue_feature(color, piece, square);
 		for (int p = 0; p < PERSPECTIVES; p++) {
 			for (int i = 0; i < ACC_SIZE; i++)
-				acc->accumulator[p][i] += net->feature_weights[p][feature_index][i];
+				acc->accumulator[p][i] += net->feature_weights[oriented(feature_index, p)][i];
 		}
 	}
 }
@@ -40,11 +44,11 @@ void update_accumulator(NNUE_ACC* acc, const NNUE_MODEL* net, const int* removed
 	for (int p = 0; p < PERSPECTIVES; p++) {
 		for (int i = 0; i < removed_count; i++) {
 			for (int j = 0; j < ACC_SIZE; j++)
-				acc->accumulator[p][j] -= net->feature_weights[p][removed_features[i]][j];
+				acc->accumulator[p][j] -= net->feature_weights[oriented(removed_features[i], p)][j];
 		}
 		for (int i = 0; i < added_count; i++) {
 			for (int j = 0; j < ACC_SIZE; j++)
-				acc->accumulator[p][j] += net->feature_weights[p][added_features[i]][j];
+				acc->accumulator[p][j] += net->feature_weights[oriented(added_features[i], p)][j];
 		}
 	}
 }
@@ -68,7 +72,7 @@ void nnue_make_move(NNUE_ACC* acc, const NNUE_MODEL* net, const Move move, const
 
 	if (capture) {
 		if (en_passant)
-			removed_features[removed_count] = nnue_feature(!color, pawn, pos->en_passant_sq);
+			removed_features[removed_count] = nnue_feature(!color, pawn, color ? to + 8 : to - 8);
 		else
 			removed_features[removed_count] = nnue_feature(!color, captured_piece, to);
 		removed_count++;
@@ -90,13 +94,14 @@ void nnue_make_move(NNUE_ACC* acc, const NNUE_MODEL* net, const Move move, const
 		added_features[added_count] = nnue_feature(color, piece, to);
 	else
 		added_features[added_count] = nnue_feature(color, promoted, to);
+	added_count++;
 
 	update_accumulator(acc, net, removed_features, removed_count, added_features, added_count);
 }
 
 float forward_pass(const NNUE_ACC* acc, const NNUE_MODEL* net, int color_to_move) {
-	float activated[ACC_SIZE];
-	float hidden[NNUE_INPUT_SIZE];
+	float activated[NNUE_INPUT_SIZE];
+	float hidden[HIDDEN_SIZE];
 
 	for (int i = 0; i < ACC_SIZE; i++) {
 		activated[i] = clipped_relu(acc->accumulator[color_to_move][i]);

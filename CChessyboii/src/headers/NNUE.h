@@ -12,8 +12,8 @@
 #define NNUE_INPUT_SIZE (ACC_SIZE * PERSPECTIVES)
 
 typedef struct {
-    float feature_weights[PERSPECTIVES][INPUTS][ACC_SIZE];
-    float feature_bias[PERSPECTIVES][ACC_SIZE];
+    float feature_weights[INPUTS][ACC_SIZE];
+    float feature_bias[ACC_SIZE];
 
     float hidden_weights[HIDDEN_SIZE][NNUE_INPUT_SIZE];
     float hidden_bias[HIDDEN_SIZE];
