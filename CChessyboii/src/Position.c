@@ -1,5 +1,6 @@
 #include "headers/Position.h"
 #include <stdio.h>
+#include <string.h>
 
 const unsigned char char_to_piece[17] = {
     [0] = bishop,
